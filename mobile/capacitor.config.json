@@ -1,0 +1,12 @@
+{
+  "appId": "com.innovaconsult.rooftop100",
+  "appName": "Freeboard",
+  "webDir": "www",
+  "backgroundColor": "#86CDF2",
+  "android": { "backgroundColor": "#86CDF2", "allowMixedContent": false, "webContentsDebuggingEnabled": false },
+  "ios": { "backgroundColor": "#86CDF2", "contentInset": "never", "scrollEnabled": false, "preferredContentMode": "mobile" },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "css", "style": "LIGHT" }
+  },
+  "loggingBehavior": "debug"
+}

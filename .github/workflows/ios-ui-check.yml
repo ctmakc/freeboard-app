@@ -1,0 +1,57 @@
+name: iOS UI check (simulator)
+
+# Walks the built game on an iPhone and an iPad simulator: start, reach day 3, kill, reopen.
+# Nothing is uploaded.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['mobile/**', '.github/workflows/ios-ui-check.yml']
+
+concurrency:
+  group: ios-ui-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  walk:
+    if: github.repository == 'ctmakc/freeboard-app'
+    runs-on: macos-26
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        device: ['iPhone 17 Pro Max', 'iPad Pro 13-inch']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: App and simulator
+        run: |
+          UDID=$(xcrun simctl list devices available -j | jq -r --arg d "${{ matrix.device }}" '[.devices|to_entries|sort_by(.key)|reverse[]|.value[]|select(.name|startswith($d))][0].udid')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"; xcrun simctl list devices available | grep "$UDID"
+          xcrun simctl boot "$UDID" &
+          (for i in 1 2 3; do curl -fsSL --retry 3 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -qo /tmp/xg.zip -d /tmp/xg && break; sleep 3; done; chmod +x /tmp/xg/xcodegen/bin/xcodegen) > /tmp/xg.txt 2>&1 &
+          (cd mobile && npm ci --no-audit --no-fund > /tmp/npm.txt 2>&1 && npx cap sync ios > /tmp/cap.txt 2>&1) &
+          wait
+          xcrun simctl bootstatus "$UDID"
+      - name: Build and install
+        run: |
+          xcodebuild -project mobile/ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator \
+            -destination "id=$UDID" -derivedDataPath /tmp/dd CODE_SIGNING_ALLOWED=NO build > /tmp/build.txt 2>&1 || { tail -40 /tmp/build.txt; exit 1; }
+          (cd mobile/uitest && /tmp/xg/xcodegen/bin/xcodegen -q && xcodebuild -project FreeboardUITest.xcodeproj -scheme Walk -destination "id=$UDID" \
+            -derivedDataPath /tmp/du build-for-testing > /tmp/buildt.txt 2>&1) || { tail -40 /tmp/buildt.txt; exit 1; }
+          xcrun simctl install "$UDID" /tmp/dd/Build/Products/Debug-iphonesimulator/App.app
+      - name: Walk
+        run: |
+          cd mobile/uitest && xcodebuild -project FreeboardUITest.xcodeproj -scheme Walk -destination "id=$UDID" -derivedDataPath /tmp/du \
+            test-without-building 2>&1 | tee /tmp/test.txt | grep -E "Test Case|error:|failed|passed|\*\*" | tail -30; exit ${PIPESTATUS[0]}
+      - if: always()
+        run: |
+          mkdir -p /tmp/walk && cp /tmp/*.txt /tmp/walk/ || true
+          find ~/Library/Logs/DiagnosticReports -name 'App*' -exec cp {} /tmp/walk/ \; 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: walk-${{ matrix.device }}
+          path: /tmp/walk
+          retention-days: 14

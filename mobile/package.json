@@ -1,0 +1,23 @@
+{
+  "name": "freeboard-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Freeboard (Выше воды) for Android and iOS: the built game packed inside a Capacitor shell, works offline",
+  "scripts": {
+    "www": "node scripts/sync-www.mjs",
+    "sync": "node scripts/sync-www.mjs && cap sync",
+    "android:bundle": "bash scripts/android-build.sh bundle",
+    "android:apk": "bash scripts/android-build.sh apk"
+  },
+  "dependencies": {
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/app": "^8.1.3",
+    "@capacitor/core": "^8.7.2",
+    "@capacitor/filesystem": "^8.1.7",
+    "@capacitor/ios": "^8.7.2",
+    "@capacitor/share": "^8.0.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.2"
+  }
+}
