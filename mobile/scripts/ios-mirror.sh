@@ -11,7 +11,7 @@ MIRROR=${MIRROR:-ctmakc/freeboard-app}
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 git archive HEAD mobile .github/workflows/ios-build.yml .github/workflows/ios-ui-check.yml | tar -x -C "$TMP"
-rm -f "$TMP/mobile/scripts/sync-www.mjs" "$TMP/mobile/scripts/android-build.sh" "$TMP/mobile/store/tools/art.mjs"
+rm -f "$TMP/mobile/scripts/sync-www.mjs" "$TMP/mobile/scripts/android-build.sh" "$TMP/mobile/store/tools/art.py" "$TMP/mobile/store/art/scene-tall.jpg"
 cp -r mobile/www "$TMP/mobile/www"
 printf 'node_modules/\n*.log\n' > "$TMP/mobile/.gitignore"
 printf '# Freeboard\n\nApp shell of the game Freeboard (Android, iOS) with the built game inside.\n' > "$TMP/README.md"
