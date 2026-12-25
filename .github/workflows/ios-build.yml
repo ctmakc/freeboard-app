@@ -92,9 +92,10 @@ jobs:
 
       - name: Archive
         run: |
+          set -o pipefail
           xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Freeboard.xcarchive" \
-            CURRENT_PROJECT_VERSION=$BUILD_NUMBER archive | xcbeautify || exit ${PIPESTATUS[0]}
+            CURRENT_PROJECT_VERSION=$BUILD_NUMBER archive | xcbeautify
 
       - name: Export IPA
         run: |

@@ -1,7 +1,15 @@
 apply plugin: 'com.android.application'
 
+// Проверка на телефоне (-PdeviceTest): тот же release с R8, подписанный отладочным ключом, и тест, который
+// сам себя инструментирует (чтобы убивать приложение и открывать снова). В сборку для магазина не попадает.
+def deviceTest = project.hasProperty('deviceTest')
+
 android {
     namespace = "com.innovaconsult.rooftop100"
+    if (deviceTest) {
+        testBuildType = "release"
+        experimentalProperties["android.experimental.self-instrumenting"] = true
+    }
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.innovaconsult.rooftop100"
@@ -32,7 +40,8 @@ android {
     }
     buildTypes {
         release {
-            if (signingProps['storeFile']) { signingConfig signingConfigs.upload }
+            if (deviceTest) { signingConfig signingConfigs.debug }
+            else if (signingProps['storeFile']) { signingConfig signingConfigs.upload }
             minifyEnabled true
             shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
@@ -52,9 +61,9 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
-    testImplementation "junit:junit:$junitVersion"
+    androidTestImplementation "androidx.test.uiautomator:uiautomator:2.3.0"
+    androidTestImplementation "androidx.test:runner:1.7.0"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
-    androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')
 }
 
