@@ -38,6 +38,7 @@ jobs:
           for t in ts:
               t['UITargetAppPath']='__TESTROOT__/Debug-iphoneos/App.app'
               t['DependentProductPaths']=[x for x in t.get('DependentProductPaths',[]) if 'Host.app' not in x]+['__TESTROOT__/Debug-iphoneos/App.app']
+              t['SystemAttachmentLifetime']=t['UserAttachmentLifetime']='keepAlways'
               t['OnlyTestIdentifiers']=['RecordFlow/testFlow']
               print(t)
           plistlib.dump(d,open(p,'wb'))
@@ -45,6 +46,20 @@ jobs:
           rm -rf Debug-iphoneos/Host.app Debug-iphoneos/*.swiftmodule; zip -qry /tmp/out/flow.zip Debug-iphoneos "$R"; ls -la /tmp/out
       - uses: actions/upload-artifact@v4
         with: { name: flow, path: /tmp/out, retention-days: 7 }
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Tools
+        run: |
+          ls -d /Applications/Xcode*.app
+          X=$(ls -d /Applications/Xcode_26.2*.app | head -1); sudo xcode-select -s "$X"; xcodebuild -version
+          curl -fsSL --retry 3 -o /tmp/xg.zip https://github.com/yonaskolb/XcodeGen/releases/latest/download/xcodegen.zip && unzip -qo /tmp/xg.zip -d /tmp/xg && chmod +x /tmp/xg/xcodegen/bin/xcodegen
+          cd mobile && npm ci --no-audit --no-fund >/tmp/npm.txt 2>&1 && npx cap sync ios
+          cd uitest && /tmp/xg/xcodegen/bin/xcodegen -q
       - name: Same flow in a simulator
         run: |
           UDID=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries|sort_by(.key)|reverse[]|.value[]|select(.name|startswith("iPhone 17e") or startswith("iPhone 17"))][0].udid')
