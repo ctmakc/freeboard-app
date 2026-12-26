@@ -14,7 +14,12 @@ final class RecordFlow: XCTestCase {
     }
     func tap(_ e: XCUIElement) { if e.isHittable { e.tap() } else { e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap() } }
     func has(_ s: String, _ re: String) -> Bool { s.range(of: re, options: .regularExpression) != nil }
-    func note(_ s: String) { print("FLOW \(s)") }
+    var n = 0
+    func note(_ s: String) {
+        print("FLOW \(s)"); n += 1
+        let a = XCTAttachment(data: XCUIScreen.main.screenshot().image.jpegData(compressionQuality: 0.8) ?? Data(), uniformTypeIdentifier: "public.jpeg")
+        a.name = String(format: "%02d", n); a.lifetime = .keepAlways; add(a)
+    }
     func day() -> Int {
         web.staticTexts.matching(NSPredicate(format: "label MATCHES 'Day [0-9]+'")).allElementsBoundByIndex
             .compactMap { Int($0.label.dropFirst(4)) }.max() ?? 0
